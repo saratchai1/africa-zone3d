@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Africa zone (zebra / rhino exhibit edge and the plaza of the round buildings), as-built 3D from the laser scans of 30.11.2026 (model v3, 01.12.2026)">
+<meta name="robots" content="noindex, nofollow">
+<title>Africa Zone 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Full-bleed 3D canvas; instrument panel left, info card bottom-right, compass top-right (same layout as the HAE04 viewer). */
+:root {
+  --bg: #efeae4;
+  --panel: rgba(250, 247, 243, 0.93);
+  --fg: #2a1f1a;
+  --muted: #6a5b52;
+  --line: rgba(42, 31, 26, 0.13);
+  --accent: #a24a2b;
+  --accent-ink: #fbf6f2;
+  --rust: #a24a2b;
+  --warn: #c76a12;
+  --chip: rgba(162, 74, 43, 0.10);
+  --shadow: 0 6px 24px rgba(40, 25, 18, 0.16);
+  --f-ui: "IBM Plex Sans Thai", "Noto Sans Thai", "Leelawadee UI", Tahoma, system-ui, sans-serif;
+  --f-num: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #15110f; --panel: rgba(28, 22, 19, 0.92); --fg: #efe6e0; --muted: #b3a39a; --line: rgba(239, 230, 224, 0.14);
+    --accent: #e08a62; --accent-ink: #15110f; --rust: #e08a62; --warn: #f0a050; --chip: rgba(224, 138, 98, 0.14); --shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #15110f; --panel: rgba(28, 22, 19, 0.92); --fg: #efe6e0; --muted: #b3a39a; --line: rgba(239, 230, 224, 0.14);
+  --accent: #e08a62; --accent-ink: #15110f; --rust: #e08a62; --warn: #f0a050; --chip: rgba(224, 138, 98, 0.14); --shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+  color-scheme: dark;
+}
+html, body { height: 100%; margin: 0; }
+[hidden] { display: none !important; }
+body { background: var(--bg); color: var(--fg); font-family: var(--f-ui); overflow: hidden; }
+#view { position: fixed; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; outline: none; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); backdrop-filter: blur(8px); }
+#side {
+  position: fixed; top: calc(12px + env(safe-area-inset-top, 0px)); left: max(12px, env(safe-area-inset-left, 0px));
+  width: 310px; max-height: calc(100% - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  overflow-y: auto; padding: 14px 14px 12px; display: flex; flex-direction: column; gap: 14px; z-index: 5;
+}
+.eyebrow { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-family: var(--f-num); }
+h1 { font-size: 19px; line-height: 1.25; margin: 2px 0 0; font-weight: 600; text-wrap: balance; }
+.sub { font-size: 12.5px; color: var(--muted); margin-top: 4px; line-height: 1.45; }
+.group { display: flex; flex-direction: column; gap: 8px; }
+.group > .lab { font-size: 12px; font-weight: 600; color: var(--muted); }
+.views { display: flex; flex-wrap: wrap; gap: 6px; }
+button { font: inherit; color: inherit; }
+.vbtn { border: 1px solid var(--line); background: transparent; border-radius: 999px; padding: 5px 11px; font-size: 13px; cursor: pointer; }
+.vbtn:hover { background: var(--chip); }
+.vbtn[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.vbtn:focus-visible, .tog input:focus-visible + span, #menu:focus-visible, #close:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.layers { display: grid; grid-template-columns: 1fr; gap: 2px; }
+.tog { display: flex; align-items: center; gap: 9px; padding: 5px 4px; border-radius: 8px; cursor: pointer; font-size: 13.5px; }
+.tog:hover { background: var(--chip); }
+.tog input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.tog .box { width: 16px; height: 16px; border-radius: 4px; border: 1.5px solid var(--muted); display: grid; place-items: center; flex: none; }
+.tog input:checked + .box { background: var(--accent); border-color: var(--accent); }
+.tog input:checked + .box::after { content: ""; width: 8px; height: 4px; border: 2px solid var(--accent-ink); border-top: 0; border-right: 0; transform: rotate(-45deg) translate(1px, -1px); }
+.tog .sw { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+.tog .name { flex: 1; min-width: 0; }
+.tog .n { font-family: var(--f-num); font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.note { font-size: 11.5px; line-height: 1.5; color: var(--muted); border-top: 1px solid var(--line); padding-top: 10px; }
+.note b { color: var(--fg); font-weight: 600; }
+#info {
+  position: fixed; right: max(12px, env(safe-area-inset-right, 0px)); bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  width: 290px; padding: 14px 16px; z-index: 6; display: flex; flex-direction: column; gap: 8px;
+}
+#info .t { font-size: 18px; font-weight: 600; line-height: 1.2; }
+#info dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 2px 0 0; font-size: 13px; }
+#info dt { color: var(--muted); }
+#info dd { margin: 0; font-family: var(--f-num); font-variant-numeric: tabular-nums; }
+.pill { display: inline-block; font-size: 11.5px; padding: 2px 8px; border-radius: 999px; background: var(--chip); color: var(--accent); font-weight: 500; }
+#close { position: absolute; top: 8px; right: 8px; border: 0; background: transparent; cursor: pointer; font-size: 18px; color: var(--muted); width: 28px; height: 28px; border-radius: 6px; }
+#compass {
+  position: fixed; top: calc(12px + env(safe-area-inset-top, 0px)); right: max(12px, env(safe-area-inset-right, 0px));
+  width: 54px; height: 54px; border-radius: 50%; z-index: 5; display: grid; place-items: center;
+}
+#compass svg { width: 40px; height: 40px; }
+#hint {
+  position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  font-size: 12px; padding: 6px 12px; color: var(--muted); z-index: 4; white-space: nowrap;
+}
+#load { position: fixed; inset: 0; display: grid; place-items: center; z-index: 20; background: var(--bg); }
+#load .box2 { width: min(320px, 80vw); display: flex; flex-direction: column; gap: 10px; }
+#load .track { height: 6px; border-radius: 3px; background: var(--chip); overflow: hidden; }
+#load .track > i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .2s; }
+#load .msg { font-size: 13px; color: var(--muted); font-family: var(--f-num); }
+#menu { display: none; }
+@media (max-width: 720px) {
+  #side { width: auto; right: max(12px, env(safe-area-inset-right, 0px)); top: auto; bottom: calc(60px + env(safe-area-inset-bottom, 0px)); max-height: 58%; }
+  #side.closed { display: none; }
+  #menu {
+    display: block; position: fixed; left: max(12px, env(safe-area-inset-left, 0px)); bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    z-index: 7; padding: 9px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); box-shadow: var(--shadow); cursor: pointer; font-size: 14px;
+  }
+  #info { left: max(12px, env(safe-area-inset-left, 0px)); right: max(12px, env(safe-area-inset-right, 0px)); width: auto; bottom: calc(60px + env(safe-area-inset-bottom, 0px)); }
+  #hint { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { #load .track > i { transition: none; } }
+</style>
+</head>
+<body>
+
+<canvas id="view" tabindex="0" aria-label="แบบจำลอง 3 มิติ โซนแอฟริกา"></canvas>
+
+<div id="load" role="status" aria-live="polite">
+  <div class="box2">
+    <div class="eyebrow">Africa Zone · As-built 3D</div>
+    <div style="font-size:17px;font-weight:600">กำลังโหลดโมเดลโซนแอฟริกา</div>
+    <div class="track"><i id="loadbar"></i></div>
+    <div class="msg" id="loadmsg">0.0 MB</div>
+  </div>
+</div>
+
+<aside id="side" class="panel closed" aria-label="แผงควบคุม">
+  <div>
+    <div class="eyebrow">โซนแอฟริกา · ม้าลาย-แรด · As-built</div>
+    <h1>แบบจำลอง 3 มิติจากสแกน</h1>
+    <div class="sub">Point cloud 4 ไฟล์ (30.11.2026) · โมเดล v3 (01.12.2026) · ตรวจกับรูปถ่ายหน้างาน 43 รูป</div>
+  </div>
+  <div class="group">
+    <div class="lab">มุมมอง</div>
+    <div class="views" id="views"></div>
+  </div>
+  <div class="group">
+    <div class="lab">เลเยอร์</div>
+    <div class="layers" id="layers"></div>
+  </div>
+  <div class="note">
+    <b>มาจากสแกน:</b> พื้น ทางเดิน หินเทียม ศาลา ต้นเบาบับเทียม โครงค้ำต้นไม้ ระดับน้ำบ่อ (−0.90) และทะเลสาบ (−1.10) ·
+    ราวไม้ริมทางเดิน: แนวและระดับจากสแกน ขนาดหน้าตัดจากรูปถ่าย ·
+    อาคารกลม 2 หลัง: สร้างใหม่จากขนาดที่วัดในสแกน <b>ส่วนด้านหลังและหลังคาเป็นการเดา</b> (เลเยอร์แยก) ·
+    ต้นไม้: ตำแหน่ง ความสูง ทรงพุ่มจากสแกน รูปทรงต้นเป็นแบบทั่วไป (ยังไม่ทราบชนิด) ·
+    ขอบทะเลสาบฝั่งไกลมาจากผังแม่บท ·
+    <b>ตำแหน่งบนแผนที่ยังเป็นค่าชั่วคราว</b> (คลาดได้ราว ±4 ม.) จนกว่าจะมีหมุดสำรวจ
+  </div>
+</aside>
+
+<button id="menu" type="button" aria-controls="side" aria-expanded="false">☰ เมนู</button>
+<div id="compass" class="panel" aria-label="ทิศเหนือ"><svg viewBox="-20 -20 40 40" id="needle"><polygon points="0,-15 5,3 0,0 -5,3" fill="var(--rust)"/><polygon points="0,15 5,3 0,0 -5,3" fill="var(--muted)" opacity="0.6"/><text x="0" y="-16" text-anchor="middle" font-size="7" font-family="IBM Plex Mono, monospace" fill="var(--fg)" dy="-1">N</text></svg></div>
+<div id="hint" class="panel">ลากเพื่อหมุน · คลิกขวาลากเพื่อเลื่อน · เลื่อนลูกกลิ้งเพื่อซูม · คลิกต้นไม้เพื่อดูข้อมูล</div>
+<section id="info" class="panel" hidden aria-live="polite">
+  <button id="close" type="button" aria-label="ปิด">×</button>
+  <div id="infobody"></div>
+</section>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
+import { Sky } from "three/addons/objects/Sky.js";
+
+const $ = (id) => document.getElementById(id);
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const small = matchMedia("(max-width: 720px)").matches;
+if (!small) $("side").classList.remove("closed");
+$("menu").addEventListener("click", () => {
+  const closed = $("side").classList.toggle("closed");
+  $("menu").setAttribute("aria-expanded", String(!closed));
+});
+
+// Blender model frame (Z up) -> three (Y up), same as the glTF exporter
+const B = (x, y, z) => new THREE.Vector3(x, z, -y);
+const CENTRE = [165, -80];
+
+const canvas = $("view");
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+renderer.setPixelRatio(Math.min(devicePixelRatio, small ? 1.5 : 1.75));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.7;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(50, 1, 0.3, 3000);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.maxPolarAngle = Math.PI * 0.495;
+controls.minDistance = 1.5;
+controls.maxDistance = 450;
+
+// sky, sun (afternoon, from the SW), environment
+const sky = new Sky();
+sky.scale.setScalar(2500);
+scene.add(sky);
+const su = sky.material.uniforms;
+su.turbidity.value = 5.5; su.rayleigh.value = 1.3; su.mieCoefficient.value = 0.004; su.mieDirectionalG.value = 0.82;
+const el = THREE.MathUtils.degToRad(40), az = THREE.MathUtils.degToRad(235);
+const sunDir = B(Math.sin(az) * Math.cos(el), Math.cos(az) * Math.cos(el), Math.sin(el)).normalize();
+su.sunPosition.value.copy(sunDir);
+const pmrem = new THREE.PMREMGenerator(renderer);
+const envScene = new THREE.Scene();
+envScene.add(sky.clone());
+scene.environment = pmrem.fromScene(envScene, 0.02).texture;
+scene.add(new THREE.HemisphereLight(0xdfe9f5, 0x6b5a44, 0.55));
+const sun = new THREE.DirectionalLight(0xfff1dc, 2.6);
+const centre = B(CENTRE[0], CENTRE[1], 0);
+sun.position.copy(centre).addScaledVector(sunDir, 200);
+sun.target.position.copy(centre);
+scene.add(sun, sun.target);
+sun.castShadow = true;
+sun.shadow.mapSize.set(small ? 2048 : 4096, small ? 2048 : 4096);
+Object.assign(sun.shadow.camera, { left: -95, right: 95, top: 95, bottom: -95, near: 40, far: 420 });
+sun.shadow.bias = -0.0004;
+sun.shadow.normalBias = 0.04;
+scene.fog = new THREE.Fog(0xcfd8dc, 220, 1000);
+
+// neutral ground beyond the scan (not a scanned surface)
+const backdrop = new THREE.Mesh(new THREE.CircleGeometry(900, 64), new THREE.MeshStandardMaterial({ color: 0xbdb6aa, roughness: 1 }));
+backdrop.rotation.x = -Math.PI / 2;
+backdrop.position.set(centre.x, -1.6, centre.z);
+backdrop.receiveShadow = true;
+scene.add(backdrop);
+
+const layers = {};   // key -> array of objects
+const addTo = (k, o) => { (layers[k] ||= []).push(o); };
+
+// ---------- loading (plain .glb, Draco compressed; decoder from the CDN)
+const files = { site: "data/site.glb", ground: "data/ground.glb", lib: "data/trees_lib.glb" };
+const got = {}, size = {};
+const progress = () => {
+  const mb = Object.values(got).reduce((s, v) => s + v, 0) / 1e6;
+  const tot = Object.values(size).reduce((s, v) => s + v, 0) / 1e6;
+  $("loadbar").style.width = (tot ? Math.min(100, (100 * mb) / tot) : 0) + "%";
+  $("loadmsg").textContent = tot ? `${mb.toFixed(1)} / ${tot.toFixed(1)} MB` : `${mb.toFixed(1)} MB`;
+};
+const draco = new DRACOLoader();
+draco.setDecoderPath("https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/gltf/");
+const loader = new GLTFLoader();
+loader.setDRACOLoader(draco);
+async function fetchBuf(key) {
+  const r = await fetch(files[key]);
+  if (!r.ok) throw new Error(`${files[key]}: HTTP ${r.status}`);
+  size[key] = Number(r.headers.get("content-length")) || 0;
+  if (!r.body || !r.body.getReader) { const b = await r.arrayBuffer(); got[key] = b.byteLength; progress(); return b; }
+  const reader = r.body.getReader(), parts = [];
+  got[key] = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    parts.push(value); got[key] += value.length; progress();
+  }
+  return await new Blob(parts).arrayBuffer();
+}
+const load = async (key) => {
+  const buf = await fetchBuf(key);
+  return new Promise((res, rej) => loader.parse(buf, "", res, rej));
+};
+let data;
+
+// node-name prefix -> layer
+const KIND = [["WATER_LAKE", "lake"], ["WATER_POOL", "pool"], ["GROUND", "ground"], ["ROCK", "rocks"], ["THATCH", "rocks"], ["BARK", "baobab"],
+  ["BUILT", "built"], ["RAIL", "rails"], ["MEMBER", "frames"], ["BLDG", "bldguess"], ["BLD", "bld"]];
+function buildSite(root) {
+  const lake = new THREE.MeshPhysicalMaterial({ color: 0x4f8f8c, roughness: 0.08, metalness: 0, envMapIntensity: 1.2, transparent: true, opacity: 0.9 });
+  const pool = new THREE.MeshPhysicalMaterial({ color: 0x4c5133, roughness: 0.08, metalness: 0, envMapIntensity: 1.2 });
+  const meshes = [];
+  root.traverse((o) => { if (o.isMesh) meshes.push(o); });
+  for (const o of meshes) {
+    let n = o.name || "", p = o.parent;
+    while (!KIND.some(([k]) => n.startsWith(k)) && p) { n = p.name || ""; p = p.parent; }
+    const kind = (KIND.find(([k]) => n.startsWith(k)) || [null, "rocks"])[1];
+    o.castShadow = true; o.receiveShadow = true;
+    if (kind === "lake") { o.material = lake; o.castShadow = false; }
+    else if (kind === "pool") { o.material = pool; o.castShadow = false; }
+    else if (kind === "ground") o.castShadow = false;
+    else if (o.material && o.material.isMeshStandardMaterial && kind !== "bld" && kind !== "bldguess") {
+      o.material.roughness = Math.max(o.material.roughness, 0.6); o.material.metalness = 0;
+    }
+    if (kind === "bldguess" && o.material) { o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = 0.82; }
+    addTo(kind, o);
+  }
+  scene.add(root);
+}
+
+const pickables = [], pickMap = new Map();
+function buildTrees(libRoot, js) {
+  libRoot.updateMatrixWorld(true);
+  const parts = {};
+  libRoot.traverse((o) => {
+    if (!o.isMesh) return;
+    let node = o; while (node && !(node.name || "").startsWith("VAR__")) node = node.parent;
+    const name = node ? node.name : o.name;
+    const lib = name.split("__")[1];
+    if (!lib) return;
+    const m = o.material;
+    m.side = THREE.DoubleSide;
+    if (m.map) { m.transparent = false; m.alphaTest = 0.45; m.depthWrite = true; }
+    m.metalness = 0; m.roughness = Math.max(m.roughness ?? 0.7, 0.55);
+    (parts[lib] ||= []).push({ geometry: o.geometry, material: m, local: o.matrixWorld.clone(), leafy: !!m.map });
+  });
+  const byLib = {};
+  js.instances.forEach((r, i) => { (byLib[r.lib] ||= []).push(i); });
+  const tmp = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+  for (const [lib, idxs] of Object.entries(byLib)) {
+    for (const p of parts[lib] || []) {
+      const im = new THREE.InstancedMesh(p.geometry, p.material, idxs.length);
+      idxs.forEach((ri, k) => {
+        const r = js.instances[ri];
+        q.setFromAxisAngle(up, r.r);
+        s.set(r.s[0], r.s[2], r.s[1]);
+        tmp.compose(B(r.p[0], r.p[1], r.p[2]), q, s).multiply(p.local);
+        im.setMatrixAt(k, tmp);
+      });
+      im.castShadow = true; im.receiveShadow = !p.leafy;
+      im.computeBoundingSphere();
+      scene.add(im);
+      addTo("trees", im);
+      pickables.push(im); pickMap.set(im.uuid, idxs);
+    }
+  }
+}
+
+// ---------- UI
+const LAYERS = [
+  ["trees", "ต้นไม้ (ตำแหน่ง/ความสูงจากสแกน)", "#3f8a5c"], ["frames", "โครงค้ำต้นไม้ เสา ท่อ (สแกน)", "#7c2a22"],
+  ["rails", "ราวไม้ริมทางเดิน", "#4a1f17"], ["rocks", "หินเทียม ศาลา (สแกน)", "#b0644a"], ["baobab", "ต้นเบาบับเทียม", "#5e5248"],
+  ["built", "ขอบ ผนัง สิ่งก่อสร้างเตี้ย (สแกน)", "#9a8f84"], ["ground", "พื้น ทางเดิน (สแกน)", "#c8b49a"],
+  ["bld", "อาคารกลม ส่วนที่สแกนเห็น", "#c9b28f"], ["bldguess", "อาคารกลม ส่วนที่เดา + หลังคา", "#e0a060"],
+  ["pool", "น้ำในบ่อ (วัดจริง −0.90)", "#4c5133"], ["lake", "ทะเลสาบ (ระดับวัดจริง −1.10, ขอบจากผัง)", "#4f8f8c"],
+];
+function setVisible(k, v) { for (const o of layers[k] || []) o.visible = v; }
+function buildUI(js) {
+  const cnt = { trees: js.counts.trees, rails: js.counts.rails_m + " ม." };
+  const lw = $("layers");
+  for (const [k, label, col] of LAYERS) {
+    if (!layers[k]) continue;
+    const lab = document.createElement("label");
+    lab.className = "tog";
+    lab.innerHTML = `<input type="checkbox" checked><span class="box"></span><span class="sw" style="background:${col}"></span><span class="name">${label}</span><span class="n">${cnt[k] ?? ""}</span>`;
+    lw.appendChild(lab);
+    lab.querySelector("input").addEventListener("change", (e) => setVisible(k, e.target.checked));
+  }
+  const sh = document.createElement("label");
+  sh.className = "tog";
+  sh.innerHTML = `<input type="checkbox" ${small ? "" : "checked"}><span class="box"></span><span class="sw" style="background:#2b2f2d"></span><span class="name">เงาแดด (บ่าย)</span><span class="n"></span>`;
+  lw.appendChild(sh);
+  const setShadow = (v) => { sun.castShadow = v; renderer.shadowMap.needsUpdate = true; scene.traverse((o) => { if (o.material) o.material.needsUpdate = true; }); };
+  sh.querySelector("input").addEventListener("change", (e) => setShadow(e.target.checked));
+  if (small) setShadow(false);
+  const vw = $("views");
+  js.cameras.forEach((c, i) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "vbtn"; b.textContent = c.name;
+    b.addEventListener("click", () => { goTo(c); [...vw.children].forEach((x) => x.setAttribute("aria-pressed", String(x === b))); });
+    vw.appendChild(b);
+  });
+  const c0 = js.cameras[0];
+  camera.position.copy(B(...c0.p)); controls.target.copy(B(...c0.t)); camera.fov = 50; camera.updateProjectionMatrix();
+  vw.children[0].setAttribute("aria-pressed", "true");
+}
+
+let anim = null;
+function goTo(c) {
+  const p1 = B(...c.p), t1 = B(...c.t), f1 = Math.min(75, Math.max(45, c.fov * 0.8));
+  if (reduceMotion) { camera.position.copy(p1); controls.target.copy(t1); camera.fov = f1; camera.updateProjectionMatrix(); return; }
+  anim = { p0: camera.position.clone(), t0: controls.target.clone(), f0: camera.fov, p1, t1, f1, t: 0 };
+}
+
+// ---------- picking
+const ray = new THREE.Raycaster();
+const ndc = new THREE.Vector2();
+let down = null;
+canvas.addEventListener("pointerdown", (e) => { down = [e.clientX, e.clientY]; });
+canvas.addEventListener("pointerup", (e) => {
+  if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return;
+  const r = canvas.getBoundingClientRect();
+  ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  const hit = ray.intersectObjects(pickables.filter((m) => m.visible), false)[0];
+  if (!hit) { showInfo(null); return; }
+  showInfo(data.instances[pickMap.get(hit.object.uuid)[hit.instanceId]]);
+});
+const marker = new THREE.Mesh(new THREE.TorusGeometry(1, 0.06, 8, 48), new THREE.MeshBasicMaterial({ color: 0xffc94a }));
+marker.rotation.x = Math.PI / 2; marker.visible = false; scene.add(marker);
+const SHAPE = { ROUND: "ทรงพุ่มกลม", UPRIGHT: "ทรงสูงตั้ง", PALM: "ทรงปาล์ม", WEEPING: "ทรงย้อย" };
+function showInfo(rec) {
+  if (!rec || !rec.info) { $("info").hidden = true; marker.visible = false; return; }
+  const f = rec.info;
+  const id = String(f.id || "").replace(/^DEER-/, "AF-");
+  $("infobody").innerHTML = `<div class="eyebrow">ต้นไม้ที่พบในสแกน</div>
+    <div class="t">${SHAPE[f.archetype] || "ต้นไม้"}</div>
+    <div><span class="pill">${f.trunk_from_scan ? "ลำต้นเห็นในสแกน" : "ตำแหน่งจากกลางทรงพุ่ม"}</span></div>
+    <dl><dt>ความสูง</dt><dd>${Number(f.height).toFixed(1)} ม.</dd><dt>ทรงพุ่มกว้าง</dt><dd>${Number(f.crown_d).toFixed(1)} ม.</dd>
+    <dt>ชนิด</dt><dd style="font-family:var(--f-ui)">ยังไม่ทราบ</dd><dt>รหัส</dt><dd>${id}</dd></dl>`;
+  $("info").hidden = false;
+  marker.position.copy(B(rec.p[0], rec.p[1], rec.p[2] + 0.15));
+  marker.scale.setScalar(Math.max(0.8, (f.crown_d || 2) / 2));
+  marker.visible = true;
+}
+$("close").addEventListener("click", () => showInfo(null));
+
+// ---------- loop
+const needle = $("needle");
+function resize() {
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+addEventListener("resize", resize); resize();
+const clock = new THREE.Clock();
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), 0.1);
+  if (anim) {
+    anim.t = Math.min(1, anim.t + dt / 1.1);
+    const k = anim.t < 0.5 ? 4 * anim.t ** 3 : 1 - (-2 * anim.t + 2) ** 3 / 2;
+    camera.position.lerpVectors(anim.p0, anim.p1, k); controls.target.lerpVectors(anim.t0, anim.t1, k);
+    camera.fov = anim.f0 + (anim.f1 - anim.f0) * k; camera.updateProjectionMatrix();
+    if (anim.t >= 1) anim = null;
+  }
+  controls.update();
+  const d = new THREE.Vector3().subVectors(controls.target, camera.position);
+  needle.style.transform = `rotate(${Math.atan2(d.x, -d.z) * -180 / Math.PI}deg)`;
+  renderer.render(scene, camera);
+});
+
+try {
+  const [site, ground, lib, js] = await Promise.all([load("site"), load("ground"), load("lib"), fetch("data/trees.json").then((r) => r.json())]);
+  data = js;
+  buildSite(site.scene);
+  buildSite(ground.scene);
+  buildTrees(lib.scene, js);
+  buildUI(js);
+  $("load").hidden = true;
+} catch (err) {
+  $("loadmsg").textContent = "โหลดไม่สำเร็จ: " + (err && err.message ? err.message : err) + " · ลองรีเฟรชหน้าอีกครั้ง";
+  console.error(err);
+}
+</script>
+</body>
+</html>
