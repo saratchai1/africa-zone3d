@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="Africa zone (zebra / rhino exhibit edge and the plaza of the round buildings), as-built 3D from the laser scans of 30.11.2026 (model v3, 01.12.2026)">
+<meta name="description" content="Africa zone (zebra / rhino exhibit edge and the plaza of the round buildings), as-built 3D from the laser scans of 30.11.2026 (model v7d, 12.12.2026)">
 <meta name="robots" content="noindex, nofollow">
 <title>Africa Zone 3D</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -126,7 +126,8 @@ button { font: inherit; color: inherit; }
   <div>
     <div class="eyebrow">โซนแอฟริกา · ม้าลาย-แรด · As-built</div>
     <h1>แบบจำลอง 3 มิติจากสแกน</h1>
-    <div class="sub">Point cloud 4 ไฟล์ (30.11.2026) · โมเดล v3 (01.12.2026) · ตรวจกับรูปถ่ายหน้างาน 43 รูป</div>
+    <div class="sub">โมเดล v7d (12.12.2026) · สร้างขอบบ่อฝั่งเหนือใหม่จากสแกน</div>
+    <div class="sub"><a href="Compare_v7c_v7d_TH.html" style="color:inherit">เปรียบเทียบก่อนและหลัง 6 มุม ↗</a></div>
   </div>
   <div class="group">
     <div class="lab">มุมมอง</div>
@@ -141,8 +142,8 @@ button { font: inherit; color: inherit; }
     ราวไม้ริมทางเดิน: แนวและระดับจากสแกน ขนาดหน้าตัดจากรูปถ่าย ·
     อาคารกลม 2 หลัง: สร้างใหม่จากขนาดที่วัดในสแกน <b>ส่วนด้านหลังและหลังคาเป็นการเดา</b> (เลเยอร์แยก) ·
     ต้นไม้: ตำแหน่ง ความสูง ทรงพุ่มจากสแกน รูปทรงต้นเป็นแบบทั่วไป (ยังไม่ทราบชนิด) ·
-    ขอบทะเลสาบฝั่งไกลมาจากผังแม่บท ·
-    <b>ตำแหน่งบนแผนที่ยังเป็นค่าชั่วคราว</b> (คลาดได้ราว ±4 ม.) จนกว่าจะมีหมุดสำรวจ
+    ขอบทะเลสาบส่วนที่สแกนไม่เห็นมาจากแบบ (เดา) ·
+    <b>ตำแหน่งบนแผนที่วางตามแบบ</b> (Revit กรงม้าลาย-แรด + ผังแม่บท ตรงกับแบบราว ±0.5 ม.) ยังไม่ได้ยืนยันด้วยหมุดสำรวจ
   </div>
 </aside>
 
@@ -233,7 +234,7 @@ const layers = {};   // key -> array of objects
 const addTo = (k, o) => { (layers[k] ||= []).push(o); };
 
 // ---------- loading (plain .glb, Draco compressed; decoder from the CDN)
-const files = { site: "data/site.glb", ground: "data/ground.glb", lib: "data/trees_lib.glb" };
+const files = { site: "data/v7d/site.glb", ground: "data/v7d/ground.glb", lib: "data/v7d/trees_lib.glb" };
 const got = {}, size = {};
 const progress = () => {
   const mb = Object.values(got).reduce((s, v) => s + v, 0) / 1e6;
@@ -267,7 +268,7 @@ let data;
 
 // node-name prefix -> layer
 const KIND = [["WATER_LAKE", "lake"], ["WATER_POOL", "pool"], ["GROUND", "ground"], ["ROCK", "rocks"], ["THATCH", "rocks"], ["BARK", "baobab"],
-  ["BUILT", "built"], ["RAIL", "rails"], ["MEMBER", "frames"], ["BLDG", "bldguess"], ["BLD", "bld"]];
+  ["BUILT", "built"], ["RAIL", "rails"], ["ROPE", "rope"], ["MEMBER", "frames"], ["BLDG", "bldguess"], ["BLD", "bld"]];
 function buildSite(root) {
   const lake = new THREE.MeshPhysicalMaterial({ color: 0x4f8f8c, roughness: 0.08, metalness: 0, envMapIntensity: 1.2, transparent: true, opacity: 0.9 });
   const pool = new THREE.MeshPhysicalMaterial({ color: 0x4c5133, roughness: 0.08, metalness: 0, envMapIntensity: 1.2 });
@@ -331,7 +332,7 @@ function buildTrees(libRoot, js) {
 // ---------- UI
 const LAYERS = [
   ["trees", "ต้นไม้ (ตำแหน่ง/ความสูงจากสแกน)", "#3f8a5c"], ["frames", "โครงค้ำต้นไม้ เสา ท่อ (สแกน)", "#7c2a22"],
-  ["rails", "ราวไม้ริมทางเดิน", "#4a1f17"], ["rocks", "หินเทียม ศาลา (สแกน)", "#b0644a"], ["baobab", "ต้นเบาบับเทียม", "#5e5248"],
+  ["rails", "ราวไม้ริมทางเดิน", "#4a1f17"], ["rope", "รั้วเชือกและเสา", "#766751"], ["rocks", "หินเทียม ศาลา (สแกน)", "#b0644a"], ["baobab", "ต้นเบาบับเทียม", "#5e5248"],
   ["built", "ขอบ ผนัง สิ่งก่อสร้างเตี้ย (สแกน)", "#9a8f84"], ["ground", "พื้น ทางเดิน (สแกน)", "#c8b49a"],
   ["bld", "อาคารกลม ส่วนที่สแกนเห็น", "#c9b28f"], ["bldguess", "อาคารกลม ส่วนที่เดา + หลังคา", "#e0a060"],
   ["pool", "น้ำในบ่อ (วัดจริง −0.90)", "#4c5133"], ["lake", "ทะเลสาบ (ระดับวัดจริง −1.10, ขอบจากผัง)", "#4f8f8c"],
@@ -431,7 +432,7 @@ renderer.setAnimationLoop(() => {
 });
 
 try {
-  const [site, ground, lib, js] = await Promise.all([load("site"), load("ground"), load("lib"), fetch("data/trees.json").then((r) => r.json())]);
+  const [site, ground, lib, js] = await Promise.all([load("site"), load("ground"), load("lib"), fetch("data/v7d/trees.json").then((r) => r.json())]);
   data = js;
   buildSite(site.scene);
   buildSite(ground.scene);
